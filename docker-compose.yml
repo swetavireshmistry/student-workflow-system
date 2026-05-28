@@ -1,0 +1,43 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: sws-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      # Backend `depends_on` waits for this — prevents the classic
+      # "connection refused" race on cold start.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    container_name: sws-backend
+    build:
+      context: ./backend
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      NODE_ENV: development
+      PORT: "4000"
+      MONGO_URI: mongodb://mongo:27017/sws
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/tsconfig.json:/app/tsconfig.json
+      - ./backend/vitest.config.ts:/app/vitest.config.ts
+
+volumes:
+  mongo-data:
