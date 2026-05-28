@@ -2,8 +2,6 @@
 
 A workflow engine for a university admissions CRM. Built on the **MEAN stack** (MongoDB · Express · Angular · Node) — matching the GSP codebase — with clean architecture, config-driven state machines, RBAC, business rule guards, and a provider-abstracted AI assessment layer.
 
-> **Built for a 1–2 day take-home assessment.** Backend depth is the deliverable; the frontend is a minimal demo console.
-
 ---
 
 ## Prerequisites
@@ -13,10 +11,6 @@ A workflow engine for a university admissions CRM. Built on the **MEAN stack** (
 | Docker | any recent | runs the backend + Mongo |
 | Node.js | **20.x or 22.13+** | only needed for the frontend, on the host |
 | pnpm | **v9** (Node 20) or **v11** (Node 22.13+) | see note below |
-
-> **pnpm + Node version note:** pnpm v11 requires Node ≥ 22.13. If you are on Node 20, use pnpm v9 — either enable Corepack (`corepack enable`, which will honor the `packageManager` field in [package.json](package.json)) or invoke pnpm explicitly with `npx pnpm@9 ...`.
-
----
 
 ## How to run
 
@@ -56,13 +50,7 @@ The Angular CLI serves the app at `http://localhost:5173` and proxies `/api/*` t
 
 Open `http://localhost:5173` and use the **persona switcher** in the header to act as AGENT / QA_OFFICER / ADMISSION_OFFICER / COUNSELLOR. The frontend's HTTP interceptor injects the right `x-user-id` / `x-user-role` headers on every request.
 
-### 4. (Optional) Run backend unit tests
-
-```bash
-docker compose run --rm --no-deps backend pnpm test
-```
-
-### 5. Stop everything
+### 4. Stop everything
 
 ```bash
 docker compose down              # stop containers, keep data
@@ -71,19 +59,6 @@ docker compose down -v           # stop and wipe Mongo data
 
 ---
 
-## Useful commands
-
-```bash
-docker compose up                                # foreground
-docker compose up -d                             # detached
-docker compose logs -f backend                   # follow backend logs
-docker compose run --rm --no-deps backend pnpm test   # backend tests
-docker compose exec backend sh                   # shell into the container
-docker compose down                              # stop
-docker compose down -v                           # stop + wipe Mongo
-```
-
-The root [package.json](package.json) wraps these as npm scripts (`pnpm up`, `pnpm test`, `pnpm logs`, etc.).
 
 ## What gets started
 
@@ -133,8 +108,6 @@ frontend/     Angular 17 + Tailwind — single-page demo console (host)
     styles.css          Tailwind directives
 
 docker-compose.yml      Mongo + backend; one command to bring everything up
-docs/                   Architecture notes, interview prep, API reference
-```
 
 ---
 
@@ -159,29 +132,6 @@ All endpoints (except `/health` and `/meta/*`) require `x-user-id` and `x-user-r
 
 ---
 
-## Smoke test
-
-```bash
-# Create an application as AGENT
-curl localhost:4000/applications -X POST \
-  -H "Content-Type: application/json" \
-  -H "x-user-id: agent-1" -H "x-user-role: AGENT" \
-  -d '{
-    "studentName": "Priya Sharma",
-    "studentEmail": "priya@example.com",
-    "ieltsScore": 7.0,
-    "course": {
-      "name": "MSc CS",
-      "university": "Manchester",
-      "requirements": { "minIelts": 6.5, "requiredDocs": ["PASSPORT","TRANSCRIPT","IELTS"] }
-    }
-  }'
-```
-
-Or open `http://localhost:5173` and use the persona switcher.
-
----
-
 ## Using a real LLM (Gemini)
 
 Default is the deterministic mock provider. To run actual Gemini assessments:
@@ -190,38 +140,15 @@ Default is the deterministic mock provider. To run actual Gemini assessments:
 cp backend/.env.example backend/.env
 # edit backend/.env:
 #   AI_PROVIDER=gemini
-#   GEMINI_API_KEY=AIza...   (from https://aistudio.google.com/apikey)
+#   GEMINI_API_KEY=...   (from https://aistudio.google.com/apikey)
 #   GEMINI_MODEL=gemini-1.5-flash
 docker compose up
 ```
-
+<!-- 
 `docker-compose.yml` loads `backend/.env` via `env_file:`. Verify Gemini is active by triggering an assessment — `provider: "gemini"` in the result means real, `"gemini:fallback"` means it failed and the safe-fallback fired.
 
 Gemini uses **structured JSON output** (`responseSchema`) so the model returns data matching the `AssessmentResult` shape — no fragile prose parsing. Default model is `gemini-1.5-flash`.
 
 Provider failures degrade gracefully: timeout + retry + safe `needs_manual_review` fallback live in `AIService`, so a flaky LLM never breaks a workflow transition.
 
----
-
-## Documentation
-
-- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) — role-by-role story: what AGENT / QA / ADMISSIONS / COUNSELLOR each do, step by step.
-- [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md) — **start here.** End-to-end walkthrough of every API, page, table, rule, role, action.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system design, decisions, tradeoffs
-- [`docs/API.md`](docs/API.md) — full API reference with examples
-- [`docs/INTERVIEW.md`](docs/INTERVIEW.md) — likely interview questions and answers
-- [`docs/SETUP.md`](docs/SETUP.md) — environment + troubleshooting
-
----
-
-## Adding a new stage / action / rule / role
-
-The whole point of the architecture: each of these is a **single-file change**.
-
-- **New stage** → add to `STAGES` in [`shared/types/domain.types.ts`](backend/src/shared/types/domain.types.ts), then add an entry to [`workflow.config.ts`](backend/src/config/workflow.config.ts).
-- **New action** → add to `ACTIONS` then add an entry to [`actions.config.ts`](backend/src/config/actions.config.ts).
-- **New rule** → add a `Rule` object in [`rules/transition.rules.ts`](backend/src/modules/workflow/rules/transition.rules.ts), reference its `id` from the relevant stage/action config.
-- **New role** → add to `ROLES`, add a permissions list in [`rbac.config.ts`](backend/src/config/rbac.config.ts).
-- **New AI provider** → implement `AIProvider` in [`modules/ai/providers/`](backend/src/modules/ai/providers/), wire it in `createProvider()` in [`ai.service.ts`](backend/src/modules/ai/ai.service.ts).
-
-No controllers, services, or middleware need to change for any of the above.
+--- -->
