@@ -5,12 +5,11 @@ A workflow engine for a university admissions CRM. Built on the **MEAN stack** (
 ---
 
 ## Prerequisites
+Docker
 
-| Tool | Version | Notes |
-|---|---|---|
-| Docker | any recent | runs the backend + Mongo |
-| Node.js | **20.x or 22.13+** | only needed for the frontend, on the host |
-| pnpm | **v9** (Node 20) or **v11** (Node 22.13+) | see note below |
+Node JS
+
+pnpm
 
 ## How to run
 
@@ -70,48 +69,7 @@ docker compose down -v           # stop and wipe Mongo data
 
 ---
 
-## Layout
-
-```
-backend/      Node + Express + Mongoose + TypeScript
-  Dockerfile          Multi-stage: dev / build / prod
-  src/
-    config/             Workflow, actions, RBAC — single source of truth
-    modules/
-      application/      Aggregate root (model, repo, service, controller)
-      workflow/         State-machine engine + rule engine
-      action/           Contextual action engine
-      auth/             RBAC + auth middleware
-      ai/               Provider abstraction (Mock + OpenAI scaffold)
-    shared/             Errors, logger, middleware, utils
-    infrastructure/     DB connection
-    app.ts              Express app factory
-    server.ts           Bootstrap
-
-frontend/     Angular 17 + Tailwind — single-page demo console (host)
-  angular.json        Angular CLI workspace config
-  proxy.conf.json     Proxies /api/* to backend:4000
-  src/
-    app/                Standalone components + services
-      app.component.ts            Shell: header, persona, list, detail
-      persona.service.ts          Signal-based current persona
-      persona.interceptor.ts      Injects x-user-* headers
-      api.service.ts              Typed HttpClient wrapper
-      application-list.component.ts
-      application-detail.component.ts
-      create-application-form.component.ts
-      persona-switcher.component.ts
-      stage-badge.component.ts
-      types.ts                    Mirror of backend domain types
-    main.ts             bootstrapApplication entry
-    index.html          <app-root />
-    styles.css          Tailwind directives
-
-docker-compose.yml      Mongo + backend; one command to bring everything up
-
----
-
-## API surface (see [docs/API.md](docs/API.md) for full reference)
+## API surface
 
 | Method | Path | Notes |
 |---|---|---|
